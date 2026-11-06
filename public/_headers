@@ -1,0 +1,10 @@
+# Cloudflare Pages 响应头配置（对静态资源生效）
+# 脚本外置 + 内联样式：script-src 'self' 即可覆盖，避免 CSP 哈希维护负担。
+# 图片允许任意 https 来源（封面来自平台 CDN，域名会随地区变化）。
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://fundingchoicesmessages.google.com; style-src 'self' 'unsafe-inline'; img-src https: data:; media-src https:; frame-src https://googleads.g.doubleclick.net https://*.doubleclick.net https://fundingchoicesmessages.google.com; connect-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net; object-src 'none'; base-uri 'none'; form-action 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

@@ -1,0 +1,15 @@
+{
+  "name": "meta-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Facebook / Instagram 视频直链解析站（Cloudflare Pages + 零依赖 Node）",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "check": "node --check parse-core.mjs && node --check server.mjs && node --check health.mjs && node --check fb-health.mjs && node --check ig-health.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MetaVid — Facebook / Instagram 视频下载</title>
+<meta name="description" content="粘贴 Facebook 或 Instagram 的视频链接，获取官方 CDN 的 MP4 直链。无需注册、无需登录、不托管文件。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AC%87%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0e14; --bg2: #12161f; --card: #161b26; --border: #242b3a;
+    --text: #e6e9f0; --muted: #8b93a7; --accent: #6a5cff; --accent2: #5142e0;
+    --ok: #00ba7c; --err: #f4212e; --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  .container { max-width: 780px; margin: 0 auto; padding: 0 16px 64px; }
+  header { text-align: center; padding: 48px 0 28px; }
+  header h1 { font-size: clamp(26px, 5vw, 38px); font-weight: 800; letter-spacing: -.5px; }
+  header h1 em { color: var(--accent); font-style: normal; }
+  header p { color: var(--muted); margin-top: 10px; font-size: 15px; }
+  .badges { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; }
+
+  .parser {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; display: flex; gap: 10px; flex-wrap: wrap;
+    box-shadow: 0 8px 32px rgba(0,0,0,.35);
+  }
+  .parser input {
+    flex: 1 1 320px; min-width: 0; background: var(--bg2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 13px 16px; font-size: 15px; outline: none;
+    transition: border-color .15s;
+  }
+  .parser input:focus { border-color: var(--accent); }
+  .parser button {
+    flex: 0 0 auto; background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+    padding: 13px 26px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background .15s;
+  }
+  .parser button:hover { background: var(--accent2); }
+  .parser button:disabled { opacity: .55; cursor: not-allowed; }
+  .parser button.ghost { background: none; border: 1px solid var(--border); color: var(--muted); }
+  .parser button.ghost:hover { background: none; border-color: var(--err); color: var(--err); }
+
+  .hint { color: var(--muted); font-size: 13px; margin-top: 10px; text-align: center; }
+  .msg { margin-top: 14px; padding: 12px 16px; border-radius: 10px; font-size: 14px; display: none; }
+  .msg.err { display: block; background: rgba(244,33,46,.1); border: 1px solid rgba(244,33,46,.35); color: #ff8a91; }
+  .msg.warn { display: block; background: rgba(255,193,7,.08); border: 1px solid rgba(255,193,7,.3); color: #ffd54d; }
+  .msg small { display: block; margin-top: 6px; opacity: .85; }
+
+  .result { margin-top: 26px; display: none; flex-direction: column; gap: 18px; }
+  .result.show { display: flex; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .cover { width: 100%; max-height: 420px; object-fit: cover; display: block; background: #000; }
+  .card-body { padding: 16px 18px 18px; }
+  .platform { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: #cbc4ff; background: rgba(106,92,255,.14); border: 1px solid rgba(106,92,255,.4); border-radius: 6px; padding: 2px 8px; margin-bottom: 10px; }
+  .card-body h2 { font-size: 16px; font-weight: 700; word-break: break-word; }
+  .who { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .media-block { padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+  .media-block h3 { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .dl-list { display: flex; flex-wrap: wrap; gap: 10px; }
+  .dl-btn {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; transition: all .15s;
+  }
+  .dl-btn:hover { border-color: var(--accent); color: #b9b0ff; }
+  .dl-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .dl-btn.primary:hover { background: var(--accent2); color: #fff; }
+  .expire { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
+
+  .history { margin-top: 30px; }
+  .history h2 { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .history h2 button { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .history h2 button:hover { color: var(--err); }
+  .hist-item {
+    display: block; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); text-decoration: none; font-size: 13px; margin-bottom: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hist-item:hover { border-color: var(--accent); }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 34px; }
+  .feature { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .feature b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  .feature span { color: var(--muted); font-size: 13px; }
+  footer { margin-top: 56px; border-top: 1px solid var(--border); padding-top: 22px; }
+  footer .legal { color: var(--muted); font-size: 12.5px; }
+  footer .legal p { margin-bottom: 8px; }
+  @media (max-width: 480px) {
+    header { padding: 34px 0 20px; }
+    .parser { flex-direction: column; }
+    .parser button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1><em>MetaVid</em> 视频下载</h1>
+    <p>粘贴 Facebook 或 Instagram 链接，拿到官方 CDN 的 MP4 直链。不用注册，不用登录。</p>
+    <div class="badges">
+      <span class="badge">Facebook 视频 / Reels</span>
+      <span class="badge">Instagram Reels / 帖子视频</span>
+      <span class="badge">零账号零存储</span>
+    </div>
+  </header>
+
+  <div class="parser">
+    <input id="url-input" type="text" placeholder="粘贴链接，如 https://www.instagram.com/reel/xxxx/ 或 https://fb.watch/xxxx/" autocomplete="off" spellcheck="false">
+    <button id="parse-btn">解析</button>
+    <button id="clear-btn" type="button" class="ghost">清除</button>
+  </div>
+  <p class="hint">支持 facebook.com / fb.watch / instagram.com · 整段分享文案直接粘也行 · 历史仅保存在你的浏览器</p>
+  <div id="msg" class="msg"></div>
+
+  <section id="result" class="result" aria-live="polite"></section>
+
+  <div class="features">
+    <div class="feature"><b>不用登录</b><span>只读取平台对匿名访客公开返回的数据，不需要你的账号或 Cookie。</span></div>
+    <div class="feature"><b>不托管文件</b><span>视频从平台官方 CDN 直接下载，站点不存储、不转码、不留存解析记录。</span></div>
+    <div class="feature"><b>多档清晰度</b><span>拿到几档就列几档，优先推荐最高清的一档。</span></div>
+  </div>
+
+  <div class="history" id="history" style="display:none">
+    <h2><span>最近解析</span><button id="clear-history" type="button">清除记录</button></h2>
+    <div id="hist-list"></div>
+  </div>
+
+  <footer>
+    <div class="legal">
+      <p>本工具仅用于下载你自己发布或已获授权的内容。请尊重原作者版权与平台服务条款，不要用于批量抓取或商业再分发。</p>
+      <p>解析出的直链带平台签名且有时效，拿到后请尽快下载；链接失效重新解析一次即可。</p>
+      <p>版权方如需移除内容，请联系站点管理员。</p>
+    </div>
+  </footer>
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
